@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chúc Mừng Sinh Nhật Cô 🌷</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts hỗ trợ tiếng Việt: Dancing Script, Patrick Hand & Quicksand -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Patrick+Hand&family=Quicksand:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --pink-bg-1: #fff5f8;
+      --pink-bg-2: #ffe4ee;
+      --pink-bg-3: #ffd6e6;
+      --env-body: #f9b8cf;
+      --env-body-dark: #f29ab9;
+      --env-flap: #fcd0df;
+      --env-side-left: #f7acc6;
+      --env-side-right: #f4a1be;
+      --paper-bg: #fffaf8;
+      --text-main: #5d3a46;
+      --accent: #e0527c;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      overflow-x: hidden;
+      font-family: 'Quicksand', sans-serif;
+      background: linear-gradient(145deg, var(--pink-bg-1) 0%, var(--pink-bg-2) 50%, var(--pink-bg-3) 100%);
+      color: var(--text-main);
+    }
+
+    .font-hand {
+      font-family: 'Patrick Hand', cursive;
+    }
+
+    .font-script {
+      font-family: 'Dancing Script', cursive;
+    }
+
+    /* Canvas nền hiệu ứng cánh hoa tulip / trái tim rơi */
+    #ambientCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Canvas pháo giấy confetti khi mở thư */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    /* Sân khấu chứa phong bì */
+    .stage {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem 3rem;
+    }
+
+    /* Hiệu ứng nổi nhẹ nhàng cho phong bì khi chưa mở */
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+
+    @keyframes pulseHint {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+
+    .envelope-wrapper {
+      position: relative;
+      width: min(92vw, 400px);
+      aspect-ratio: 4 / 2.75;
+      perspective: 1200px;
+      animation: floatSoft 4s ease-in-out infinite;
+      cursor: pointer;
+      transition: transform 0.6s ease, opacity 0.5s ease;
+    }
+
+    .envelope-wrapper.opened {
+      animation: none;
+      cursor: default;
+    }
+
+    .envelope-shadow {
+      position: absolute;
+      bottom: -22px;
+      left: 8%;
+      width: 84%;
+      height: 22px;
+      background: radial-gradient(ellipse at center, rgba(180, 90, 120, 0.25) 0%, rgba(180, 90, 120, 0) 70%);
+      border-radius: 50%;
+      transition: all 0.6s ease;
+    }
+
+    /* Thân phong bì */
+    .envelope {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: var(--env-body-dark);
+      border-radius: 12px;
+      box-shadow: 0 18px 40px rgba(214, 112, 147, 0.28);
+      transform-style: preserve-3d;
+    }
+
+    /* Tờ thư mini bên trong phong bì khi trượt lên */
+    .letter-peek {
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      bottom: 8%;
+      height: 82%;
+      background: var(--paper-bg);
+      border-radius: 10px;
+      border: 1.5px solid #f7c7d8;
+      box-shadow: 0 6px 20px rgba(180, 90, 120, 0.15);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 2;
+      transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.25s;
+      overflow: hidden;
+    }
+
+    .envelope-wrapper.opened .letter-peek {
+      transform: translateY(-58%) scale(0.98);
+    }
+
+    /* Mặt trước phong bì (các nếp gấp trái, phải, dưới) */
+    .env-front {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .env-left {
+      position: absolute;
+      inset: 0;
+      background: var(--env-side-left);
+      clip-path: polygon(0 0, 52% 52%, 0 100%);
+    }
+
+    .env-right {
+      position: absolute;
+      inset: 0;
+      background: var(--env-side-right);
+      clip-path: polygon(100% 0, 48% 52%, 100% 100%);
+    }
+
+    .env-bottom {
+      position: absolute;
+      inset: 0;
+      background: var(--env-body);
+      clip-path: polygon(0 100%, 50% 44%, 100% 100%);
+      filter: drop-shadow(0 -2px 6px rgba(190, 90, 125, 0.12));
+    }
+
+    /* Nắp tam giác trên cùng có hiệu ứng 3D lật mở */
+    .env-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 58%;
+      background: var(--env-flap);
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      transform-origin: top center;
+      transform: rotateX(0deg);
+      transition: transform 0.75s cubic-bezier(0.4, 0, 0.2, 1), z-index 0.3s step-end;
+      z-index: 6;
+      filter: drop-shadow(0 6px 8px rgba(190, 90, 125, 0.18));
+      border-top-left-radius: 12px;
+      border-top-right-radius: 12px;
+    }
+
+    .envelope-wrapper.opened .env-flap {
+      transform: rotateX(180deg);
+      z-index: 1;
+    }
+
+    /* Tem thư hình hoa tulip cổ điển răng cưa ở góc trên bên phải */
+    .tulip-stamp {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      width: 68px;
+      height: 82px;
+      z-index: 7;
+      filter: drop-shadow(0 4px 8px rgba(160, 70, 100, 0.22));
+      transform: rotate(5deg);
+      transition: transform 0.4s ease, opacity 0.4s ease;
+    }
+
+    .envelope-wrapper:hover:not(.opened) .tulip-stamp {
+      transform: rotate(2deg) scale(1.06);
+    }
+
+    /* Dấu bưu điện nhỏ xinh cạnh tem */
+    .postmark {
+      position: absolute;
+      top: 22px;
+      right: 76px;
+      width: 48px;
+      height: 48px;
+      border: 1.5px dashed rgba(168, 82, 112, 0.45);
+      border-radius: 50%;
+      z-index: 7;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 8px;
+      font-weight: 700;
+      color: rgba(168, 82, 112, 0.65);
+      transform: rotate(-14deg);
+      pointer-events: none;
+    }
+
+    /* Con dấu sáp trái tim ở chính giữa nắp phong bì */
+    .wax-seal {
+      position: absolute;
+      top: 52%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ff85a9 0%, #e04d79 58%, #bd335e 100%);
+      box-shadow:
+        0 6px 14px rgba(189, 51, 94, 0.4),
+        inset 0 2px 5px rgba(255, 220, 232, 0.65),
+        inset 0 -3px 6px rgba(130, 20, 55, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 8;
+      cursor: pointer;
+      transition: transform 0.35s ease, opacity 0.35s ease;
+    }
+
+    .envelope-wrapper:hover:not(.opened) .wax-seal {
+      transform: translate(-50%, -50%) scale(1.1);
+    }
+
+    .envelope-wrapper.opened .wax-seal {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.5);
+      pointer-events: none;
+    }
+
+    /* Dòng chữ gợi ý bấm mở thư */
+    .hint-text {
+      margin-top: 2.2rem;
+      font-weight: 600;
+      color: #c24b72;
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(6px);
+      padding: 0.55rem 1.35rem;
+      border-radius: 9999px;
+      border: 1px solid rgba(244, 161, 190, 0.65);
+      box-shadow: 0 8px 20px rgba(224, 82, 124, 0.14);
+      animation: pulseHint 2.6s ease-in-out infinite;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    .hint-text.hidden-hint {
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+    }
+
+    /* Modal hiển thị bức thư đầy đủ phóng to ra giữa màn hình */
+    .letter-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(255, 228, 238, 0.55);
+      backdrop-filter: blur(7px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.55s ease;
+    }
+
+    .letter-modal-backdrop.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .letter-card {
+      position: relative;
+      width: min(100%, 600px);
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--paper-bg);
+      border-radius: 22px;
+      padding: 2.25rem 1.75rem 2rem;
+      border: 2px solid #f9c8d9;
+      box-shadow:
+        0 25px 60px rgba(200, 90, 130, 0.25),
+        inset 0 0 0 6px #fff3f7,
+        inset 0 0 0 8px rgba(244, 161, 190, 0.45);
+      transform: translateY(60px) scale(0.88);
+      opacity: 0;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease;
+    }
+
+    .letter-modal-backdrop.active .letter-card {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    /* Họa tiết hoa tulip chìm nhẹ nhàng trong nền giấy thư */
+    .letter-watermark {
+      position: absolute;
+      bottom: 14px;
+      right: 18px;
+      width: 130px;
+      height: 150px;
+      opacity: 0.12;
+      pointer-events: none;
+    }
+
+    /* Nút âm thanh góc trên bên phải */
+    .sound-btn {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 60;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(8px);
+      border: 1.5px solid #f7b8ce;
+      color: #c24b72;
+      padding: 0.5rem 0.95rem;
+      border-radius: 9999px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      box-shadow: 0 6px 18px rgba(214, 112, 147, 0.18);
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .sound-btn:hover {
+      background: #fff;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 22px rgba(214, 112, 147, 0.28);
+    }
+
+    /* Dải giấy kẻ dòng nhẹ nhàng */
+    .lined-paper {
+      background-image: linear-gradient(transparent 95%, rgba(244, 178, 201, 0.35) 96%);
+      background-size: 100% 2.15rem;
+    }
+
+    @media (min-width: 640px) {
+      .letter-card {
+        padding: 2.75rem 2.75rem 2.25rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Canvas nền: cánh hoa tulip và trái tim rơi lững lờ -->
+  <canvas id="ambientCanvas"></canvas>
+
+  <!-- Canvas pháo giấy khi mở thư -->
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- Nút bật/tắt âm thanh hộp nhạc -->
+  <button id="soundToggle" class="sound-btn" aria-label="Bật hoặc tắt nhạc">
+    <span id="soundIcon">🎵</span>
+    <span id="soundLabel">Âm nhạc: Tắt</span>
+  </button>
+
+  <!-- Khu vực chính chứa phong bì -->
+  <main class="stage">
+    <!-- Tiêu đề nhỏ xinh phía trên phong bì -->
+    <div class="text-center mb-8 sm:mb-10 px-4">
+      <div class="inline-flex items-center gap-2 text-pink-600/90 text-sm sm:text-base font-semibold bg-white/60 px-4 py-1.5 rounded-full border border-pink-200/80 shadow-sm mb-3">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none">
+          <path d="M12 21C12 21 12 13 12 11" stroke="#5b9c73" stroke-width="2" stroke-linecap="round"/>
+          <path d="M12 11C8 11 6.5 7 8 4C9.5 5.5 11 6.5 12 8C13 6.5 14.5 5.5 16 4C17.5 7 16 11 12 11Z" fill="#f06292"/>
+        </svg>
+        <span>Gửi tặng cô nhân ngày đặc biệt</span>
+      </div>
+      <h1 class="font-script text-4xl sm:text-5xl text-[#b83f67] drop-shadow-sm">
+        Một Bức Thư Nhỏ
+      </h1>
+    </div>
+
+    <!-- Phong bì tương tác -->
+    <div id="envelopeWrapper" class="envelope-wrapper" role="button" tabindex="0" aria-label="Bấm để mở bức thư chúc mừng sinh nhật">
+      <div class="envelope-shadow"></div>
+
+      <div class="envelope">
+        <!-- Tờ thư ló ra bên trong khi nắp mở -->
+        <div class="letter-peek">
+          <div class="text-center">
+            <span class="font-script text-2xl text-[#d14f78]">Chúc mừng sinh nhật cô</span>
+            <div class="mt-2 space-y-1.5 w-40 mx-auto">
+              <div class="h-1.5 bg-pink-200/80 rounded-full"></div>
+              <div class="h-1.5 bg-pink-200/70 rounded-full w-5/6 mx-auto"></div>
+              <div class="h-1.5 bg-pink-200/60 rounded-full w-2/3 mx-auto"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mặt trước phong bì -->
+        <div class="env-front">
+          <div class="env-left"></div>
+          <div class="env-right"></div>
+          <div class="env-bottom"></div>
+        </div>
+
+        <!-- Nắp tam giác trên cùng -->
+        <div class="env-flap"></div>
+
+        <!-- Dấu bưu điện nhỏ -->
+        <div class="postmark">
+          <span>HAPPY</span>
+          <span>B-DAY</span>
+        </div>
+
+        <!-- Con tem thư hình hoa tulip cổ điển răng cưa bằng SVG sắc nét -->
+        <div class="tulip-stamp" aria-hidden="true">
+          <svg viewBox="0 0 80 96" class="w-full h-full">
+            <defs>
+              <!-- Mặt nạ tạo viền răng cưa tem thư cổ điển -->
+              <pattern id="perforation" width="10" height="10" patternUnits="userSpaceOnUse">
+                <circle cx="5" cy="5" r="2.2" fill="black" />
+              </pattern>
+            </defs>
+            <!-- Nền tem răng cưa -->
+            <path
+              d="M4,2 Q6,5 8,2 Q10,5 12,2 Q14,5 16,2 Q18,5 20,2 Q22,5 24,2 Q26,5 28,2 Q30,5 32,2 Q34,5 36,2 Q38,5 40,2 Q42,5 44,2 Q46,5 48,2 Q50,5 52,2 Q54,5 56,2 Q58,5 60,2 Q62,5 64,2 Q66,5 68,2 Q70,5 72,2 Q74,5 76,2 L78,4 Q75,6 78,8 Q75,10 78,12 Q75,14 78,16 Q75,18 78,20 Q75,22 78,24 Q75,26 78,28 Q75,30 78,32 Q75,34 78,36 Q75,38 78,40 Q75,42 78,44 Q75,46 78,48 Q75,50 78,52 Q75,54 78,56 Q75,58 78,60 Q75,62 78,64 Q75,66 78,68 Q75,70 78,72 Q75,74 78,76 Q75,78 78,80 Q75,82 78,84 Q75,86 78,88 Q75,90 78,92 L76,94 Q74,91 72,94 Q70,91 68,94 Q66,91 64,94 Q62,91 60,94 Q58,91 56,94 Q54,91 52,94 Q50,91 48,94 Q46,91 44,94 Q42,91 40,94 Q38,91 36,94 Q34,91 32,94 Q30,91 28,94 Q26,91 24,94 Q22,91 20,94 Q18,91 16,94 Q14,91 12,94 Q10,91 8,94 Q6,91 4,94 L2,92 Q5,90 2,88 Q5,86 2,84 Q5,82 2,80 Q5,78 2,76 Q5,74 2,72 Q5,70 2,68 Q5,66 2,64 Q5,62 2,60 Q5,58 2,56 Q5,54 2,52 Q5,50 2,48 Q5,46 2,44 Q5,42 2,40 Q5,38 2,36 Q5,34 2,32 Q5,30 2,28 Q5,26 2,24 Q5,22 2,20 Q5,18 2,16 Q5,14 2,12 Q5,10 2,8 Q5,6 2,4 Z"
+              fill="#fffdf9"
+              stroke="#e9b5c7"
+              stroke-width="1"
+            />
+            <!-- Khung hồng bên trong tem -->
+            <rect x="9" y="9" width="62" height="78" rx="4" fill="#fff0f5" stroke="#f2adc6" stroke-width="1.2" />
+            <!-- Mặt trời/ánh sáng nhẹ phía sau hoa tulip -->
+            <circle cx="40" cy="36" r="18" fill="#ffe0ec" />
+            <!-- Thân và lá hoa tulip -->
+            <path d="M40 72 C40 60 40 50 40 44" stroke="#6aa87d" stroke-width="2.6" stroke-linecap="round" />
+            <path d="M40 68 C31 64 25 56 26 47 C32 50 37 56 40 63" fill="#7ebd92" />
+            <path d="M40 66 C49 62 55 54 54 45 C48 48 43 54 40 61" fill="#68a87c" />
+            <!-- Bông hoa tulip hồng tinh tế -->
+            <path d="M40 46 C31 46 25 38 27 25 C31 28 35 32 37 36 C38 30 39 24 40 20 C41 24 42 30 43 36 C45 32 49 28 53 25 C55 38 49 46 40 46 Z" fill="#f06292" />
+            <path d="M40 46 C35 44 33 35 36 24 C38 28 39 33 40 38 C41 33 42 28 44 24 C47 35 45 44 40 46 Z" fill="#ff8ab3" />
+            <!-- Chữ nhỏ dưới tem -->
+            <text x="40" y="81" text-anchor="middle" font-family="Quicksand, sans-serif" font-size="8.5" font-weight="700" fill="#c74e78">TULIP • LOVE</text>
+          </svg>
+        </div>
+
+        <!-- Con dấu sáp trái tim ở chính giữa -->
+        <div class="wax-seal" aria-hidden="true">
+          <svg class="w-7 h-7 text-pink-50 drop-shadow-sm" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dòng chữ gợi ý bên dưới -->
+    <p id="hintText" class="hint-text text-sm sm:text-base flex items-center gap-2">
+      <span>Bấm để mở thư nhé!</span>
+      <span>💌</span>
+    </p>
+  </main>
+
+  <!-- Khung hiển thị bức thư đầy đủ phóng to ra giữa màn hình -->
+  <div id="letterModal" class="letter-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="letterHeading">
+    <article class="letter-card">
+      <!-- Họa tiết hoa tulip chìm nhẹ nhàng ở góc giấy -->
+      <svg class="letter-watermark" viewBox="0 0 120 140" fill="none">
+        <path d="M60 128 C60 100 60 80 60 66" stroke="#c94b76" stroke-width="5" stroke-linecap="round"/>
+        <path d="M60 118 C40 108 26 90 28 70 C42 78 52 90 60 106" fill="#e06b94"/>
+        <path d="M60 114 C80 104 94 86 92 66 C78 74 68 86 60 102" fill="#d95985"/>
+        <path d="M60 72 C38 72 24 52 28 24 C38 30 46 38 51 48 C54 34 57 22 60 12 C63 22 66 34 69 48 C74 38 82 30 92 24 C96 52 82 72 60 72 Z" fill="#e85889"/>
+      </svg>
+
+      <!-- Tiêu đề đầu bức thư kèm họa tiết hoa tulip -->
+      <header class="text-center pb-4 mb-5 border-b border-pink-200/80">
+        <div class="inline-flex items-center justify-center gap-2 mb-2">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none">
+            <path d="M12 22V12" stroke="#5ea076" stroke-width="2" stroke-linecap="round"/>
+            <path d="M12 19C9 18 7 15 7.5 12C9.5 13 11 14.5 12 17" fill="#7fc196"/>
+            <path d="M12 13C8.5 13 6.5 9 8 4.5C10 6 11 7.5 12 9.5C13 7.5 14 6 16 4.5C17.5 9 15.5 13 12 13Z" fill="#ec5f8f"/>
+          </svg>
+          <span class="text-xs sm:text-sm uppercase tracking-widest font-bold text-[#d45782]">Happy Birthday</span>
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none">
+            <path d="M12 22V12" stroke="#5ea076" stroke-width="2" stroke-linecap="round"/>
+            <path d="M12 19C15 18 17 15 16.5 12C14.5 13 13 14.5 12 17" fill="#7fc196"/>
+            <path d="M12 13C8.5 13 6.5 9 8 4.5C10 6 11 7.5 12 9.5C13 7.5 14 6 16 4.5C17.5 9 15.5 13 12 13Z" fill="#ec5f8f"/>
+          </svg>
+        </div>
+        <h2 id="letterHeading" class="font-script text-3xl sm:text-4xl text-[#b83b66] font-bold">
+          Chúc mừng sinh nhật cô
+        </h2>
+      </header>
+
+      <!-- Nội dung chính xác của bức thư -->
+      <div class="lined-paper relative z-10 py-2">
+        <p class="font-hand text-[1.35rem] sm:text-[1.5rem] leading-[2.15rem] text-[#5c3644] text-justify sm:text-left">
+          Con có làm một bức thư nhỏ để "tâm sự" một xíu ạ. Con thật sự trân trọng sự nâng đỡ, kiên nhẫn và tin tưởng cô đã dành cho con. Nhờ cô con mới hiểu vì sao "bền bỉ" được coi là một điểm mạnh. Con hy vọng hành trình sắp tới vẫn sẽ có cô dõi theo ạ. Nhân dịp sinh nhật cô, con chúc cô luôn mạnh khỏe, tươi vui và con cũng mong rằng cô vẫn giữ được sự tò mò với thế giới như hiện tại ạ. Ahihi mãi iu
+        </p>
+      </div>
+
+      <!-- Chân thư & Nút Gấp thư lại -->
+      <footer class="mt-7 pt-4 flex flex-col sm:flex-row items-center justify-between gap-4 relative z-10">
+        <div class="flex flex-col items-center sm:items-start text-[#c94b76]">
+          <div class="flex items-center gap-2 font-script text-2xl leading-snug">
+            <span>🌷</span>
+            <span>Thương yêu cô một chút và nhiều lần</span>
+          </div>
+          <span class="font-script text-xl text-[#b83b66] sm:pl-8 mt-0.5">— Gấu</span>
+        </div>
+
+        <button
+          id="closeLetterBtn"
+          class="inline-flex items-center gap-2 bg-gradient-to-r from-[#f06e9a] to-[#e0527c] hover:from-[#e85d8c] hover:to-[#d1416c] text-white font-semibold px-6 py-2.5 rounded-full shadow-lg shadow-pink-300/60 transition transform hover:-translate-y-0.5 active:scale-95 cursor-pointer"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+            <polyline points="22,6 12,13 2,6"></polyline>
+          </svg>
+          <span>Gấp thư lại</span>
+        </button>
+      </footer>
+    </article>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. ÂM THANH HỘP NHẠC NHẸ NHÀNG BẰNG WEB AUDIO API (Giai điệu Happy Birthday)
+    // =========================================================================
+    let audioCtx = null;
+    let isSoundEnabled = false;
+    let melodyTimer = null;
+
+    const soundToggle = document.getElementById('soundToggle');
+    const soundIcon = document.getElementById('soundIcon');
+    const soundLabel = document.getElementById('soundLabel');
+
+    // Các nốt nhạc (tần số Hz) của giai điệu "Chúc mừng sinh nhật" êm dịu
+    const notes = {
+      C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23,
+      G4: 392.00, A4: 440.00, Bb4: 466.16, C5: 523.25
+    };
+
+    const melody = [
+      { n: 'C4', d: 0.35 }, { n: 'C4', d: 0.25 }, { n: 'D4', d: 0.55 }, { n: 'C4', d: 0.55 }, { n: 'F4', d: 0.55 }, { n: 'E4', d: 0.95 },
+      { n: 'C4', d: 0.35 }, { n: 'C4', d: 0.25 }, { n: 'D4', d: 0.55 }, { n: 'C4', d: 0.55 }, { n: 'G4', d: 0.55 }, { n: 'F4', d: 0.95 },
+      { n: 'C4', d: 0.35 }, { n: 'C4', d: 0.25 }, { n: 'C5', d: 0.55 }, { n: 'A4', d: 0.55 }, { n: 'F4', d: 0.55 }, { n: 'E4', d: 0.55 }, { n: 'D4', d: 0.85 },
+      { n: 'Bb4', d: 0.35 }, { n: 'Bb4', d: 0.25 }, { n: 'A4', d: 0.55 }, { n: 'F4', d: 0.55 }, { n: 'G4', d: 0.55 }, { n: 'F4', d: 1.1 }
+    ];
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) {
+          audioCtx = new AudioContext();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playMusicBoxNote(freq, startTime, duration) {
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      // Dùng sóng sine + triangle nhẹ tạo cảm giác tiếng hộp nhạc trong trẻo
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, startTime);
+
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.exponentialRampToValueAtTime(0.14, startTime + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration * 1.15);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start(startTime);
+      osc.stop(startTime + duration * 1.2);
+    }
+
+    function playMelodyLoop() {
+      if (!isSoundEnabled) return;
+      initAudio();
+      if (!audioCtx) return;
+
+      let time = audioCtx.currentTime + 0.05;
+      let totalMs = 0;
+
+      melody.forEach((step) => {
+        playMusicBoxNote(notes[step.n], time, step.d);
+        time += step.d * 0.92;
+        totalMs += step.d * 920;
+      });
+
+      clearTimeout(melodyTimer);
+      melodyTimer = setTimeout(() => {
+        if (isSoundEnabled) playMelodyLoop();
+      }, totalMs + 1200);
+    }
+
+    function updateSoundUI() {
+      if (isSoundEnabled) {
+        soundIcon.textContent = '🎶';
+        soundLabel.textContent = 'Âm nhạc: Bật';
+      } else {
+        soundIcon.textContent = '🎵';
+        soundLabel.textContent = 'Âm nhạc: Tắt';
+      }
+    }
+
+    function setSound(enabled) {
+      isSoundEnabled = enabled;
+      updateSoundUI();
+      clearTimeout(melodyTimer);
+      if (enabled) {
+        playMelodyLoop();
+      }
+    }
+
+    soundToggle.addEventListener('click', () => {
+      setSound(!isSoundEnabled);
+    });
+
+    // =========================================================================
+    // 2. CANVAS NỀN: CÁNH HOA TULIP & TRÁI TIM RƠI LỮNG LỜ
+    // =========================================================================
+    const ambientCanvas = document.getElementById('ambientCanvas');
+    const aCtx = ambientCanvas.getContext('2d');
+    let ambientItems = [];
+
+    function resizeCanvases() {
+      ambientCanvas.width = window.innerWidth;
+      ambientCanvas.height = window.innerHeight;
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+
+    function createAmbientItem(initial = false) {
+      const types = ['petal', 'heart', 'dot'];
+      const type = types[Math.floor(Math.random() * types.length)];
+      const colors = ['#f9a8c5', '#fbc1d5', '#f58db2', '#ffd6e5', '#ffffff'];
+      return {
+        x: Math.random() * ambientCanvas.width,
+        y: initial ? Math.random() * ambientCanvas.height : -20,
+        size: Math.random() * 10 + 7,
+        speedY: Math.random() * 0.9 + 0.35,
+        speedX: Math.random() * 0.6 - 0.3,
+        rotation: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 0.025,
+        opacity: Math.random() * 0.45 + 0.35,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        type
+      };
+    }
+
+    function initAmbient() {
+      ambientItems = [];
+      const count = Math.min(36, Math.floor(window.innerWidth / 34));
+      for (let i = 0; i < count; i++) {
+        ambientItems.push(createAmbientItem(true));
+      }
+    }
+
+    function drawHeart(ctx, size) {
+      ctx.beginPath();
+      const topCurveHeight = size * 0.3;
+      ctx.moveTo(0, topCurveHeight);
+      ctx.bezierCurveTo(0, 0, -size / 2, 0, -size / 2, topCurveHeight);
+      ctx.bezierCurveTo(-size / 2, (size + topCurveHeight) / 2, 0, (size + topCurveHeight) / 1.4, 0, size);
+      ctx.bezierCurveTo(0, (size + topCurveHeight) / 1.4, size / 2, (size + topCurveHeight) / 2, size / 2, topCurveHeight);
+      ctx.bezierCurveTo(size / 2, 0, 0, 0, 0, topCurveHeight);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawPetal(ctx, size) {
+      ctx.beginPath();
+      ctx.moveTo(0, -size);
+      ctx.bezierCurveTo(size * 0.85, -size * 0.4, size * 0.75, size * 0.7, 0, size);
+      ctx.bezierCurveTo(-size * 0.75, size * 0.7, -size * 0.85, -size * 0.4, 0, -size);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function animateAmbient() {
+      aCtx.clearRect(0, 0, ambientCanvas.width, ambientCanvas.height);
+
+      ambientItems.forEach((p, idx) => {
+        p.y += p.speedY;
+        p.x += p.speedX + Math.sin(p.y * 0.01) * 0.35;
+        p.rotation += p.rotSpeed;
+
+        aCtx.save();
+        aCtx.translate(p.x, p.y);
+        aCtx.rotate(p.rotation);
+        aCtx.globalAlpha = p.opacity;
+        aCtx.fillStyle = p.color;
+
+        if (p.type === 'heart') {
+          drawHeart(aCtx, p.size);
+        } else if (p.type === 'petal') {
+          drawPetal(aCtx, p.size * 0.7);
+        } else {
+          aCtx.beginPath();
+          aCtx.arc(0, 0, p.size * 0.28, 0, Math.PI * 2);
+          aCtx.fill();
+        }
+        aCtx.restore();
+
+        if (p.y > ambientCanvas.height + 24) {
+          ambientItems[idx] = createAmbientItem(false);
+        }
+      });
+
+      requestAnimationFrame(animateAmbient);
+    }
+
+    // =========================================================================
+    // 3. CANVAS PHÁO GIẤY (CONFETTI) MÀU HỒNG, TRẮNG, VÀNG NHẠT & HOA TULIP
+    // =========================================================================
+    const confettiCanvas = document.getElementById('confettiCanvas');
+    const cCtx = confettiCanvas.getContext('2d');
+    let confettiParticles = [];
+    let confettiRunning = false;
+
+    function launchConfetti() {
+      const colors = ['#f472b6', '#fbcfe8', '#ffffff', '#fde68a', '#fb7185', '#f9a8d4'];
+      const shapes = ['rect', 'heart', 'circle'];
+      const originX = window.innerWidth / 2;
+      const originY = window.innerHeight / 2;
+
+      for (let i = 0; i < 85; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const velocity = Math.random() * 11 + 4;
+        confettiParticles.push({
+          x: originX,
+          y: originY,
+          vx: Math.cos(angle) * velocity,
+          vy: Math.sin(angle) * velocity - 5,
+          gravity: 0.22,
+          drag: 0.985,
+          size: Math.random() * 8 + 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          shape: shapes[Math.floor(Math.random() * shapes.length)],
+          rotation: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 0.2,
+          life: 1,
+          decay: Math.random() * 0.008 + 0.006
+        });
+      }
+
+      if (!confettiRunning) {
+        confettiRunning = true;
+        animateConfetti();
+      }
+    }
+
+    function animateConfetti() {
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+
+      for (let i = confettiParticles.length - 1; i >= 0; i--) {
+        const p = confettiParticles[i];
+        p.vx *= p.drag;
+        p.vy = p.vy * p.drag + p.gravity;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rotation += p.rotSpeed;
+        p.life -= p.decay;
+
+        if (p.life <= 0) {
+          confettiParticles.splice(i, 1);
+          continue;
+        }
+
+        cCtx.save();
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate(p.rotation);
+        cCtx.globalAlpha = Math.max(0, p.life);
+        cCtx.fillStyle = p.color;
+
+        if (p.shape === 'heart') {
+          drawHeart(cCtx, p.size);
+        } else if (p.shape === 'circle') {
+          cCtx.beginPath();
+          cCtx.arc(0, 0, p.size * 0.45, 0, Math.PI * 2);
+          cCtx.fill();
+        } else {
+          cCtx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.66);
+        }
+        cCtx.restore();
+      }
+
+      if (confettiParticles.length > 0) {
+        requestAnimationFrame(animateConfetti);
+      } else {
+        confettiRunning = false;
+      }
+    }
+
+    // =========================================================================
+    // 4. TƯƠNG TÁC MỞ / GẤP PHONG BÌ
+    // =========================================================================
+    const envelopeWrapper = document.getElementById('envelopeWrapper');
+    const hintText = document.getElementById('hintText');
+    const letterModal = document.getElementById('letterModal');
+    const closeLetterBtn = document.getElementById('closeLetterBtn');
+
+    let isOpened = false;
+
+    function openEnvelope() {
+      if (isOpened) return;
+      isOpened = true;
+
+      // Tự động bật nhạc hộp nhạc nhẹ nhàng ở lần mở đầu tiên
+      if (!isSoundEnabled) {
+        setSound(true);
+      }
+
+      envelopeWrapper.classList.add('opened');
+      hintText.classList.add('hidden-hint');
+
+      // Chờ nắp mở và tờ thư trượt lên rồi phóng to ra giữa màn hình
+      setTimeout(() => {
+        letterModal.classList.add('active');
+        launchConfetti();
+      }, 650);
+    }
+
+    function closeEnvelope() {
+      if (!isOpened) return;
+      letterModal.classList.remove('active');
+
+      setTimeout(() => {
+        envelopeWrapper.classList.remove('opened');
+        hintText.classList.remove('hidden-hint');
+        isOpened = false;
+      }, 380);
+    }
+
+    envelopeWrapper.addEventListener('click', openEnvelope);
+    envelopeWrapper.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openEnvelope();
+      }
+    });
+
+    closeLetterBtn.addEventListener('click', closeEnvelope);
+
+    // Cho phép bấm ra vùng nền mờ ngoài bức thư để gấp lại
+    letterModal.addEventListener('click', (e) => {
+      if (e.target === letterModal) {
+        closeEnvelope();
+      }
+    });
+
+    // Khởi tạo khi trang tải xong
+    window.addEventListener('resize', () => {
+      resizeCanvases();
+    });
+
+    window.addEventListener('load', () => {
+      resizeCanvases();
+      initAmbient();
+      animateAmbient();
+    });
+  </script>
+</body>
+</html>
